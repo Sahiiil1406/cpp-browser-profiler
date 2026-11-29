@@ -1,11 +1,11 @@
-# Stacklab
+# Tracebench
 
-Stacklab compiles single-file C11 and C++17 programs to WebAssembly and runs them in a browser worker. Source, input, and profiling results stay in the browser.
+Tracebench compiles single-file C11 and C++17 programs to WebAssembly and runs them in a browser worker. Source, input, and profiling results stay in the browser.
 
 ## Deploy on Vercel
 
 1. Push this directory as the root of your GitHub repository.
-2. In Vercel, choose **Add New → Project** and import the repository. Use the repository root. If Stacklab is in a monorepo, use `stacklab` as the Root Directory.
+2. In Vercel, choose **Add New → Project** and import the repository. Use the repository root. If Tracebench is in a monorepo, use `stacklab` as the Root Directory.
 3. Click **Deploy**. The checked-in `vercel.json` selects the **Other** preset, serves `dist/`, skips installation and build, and sets the isolation headers for live stdin. No environment variables are required.
 
 After deploying, click **Run & profile**. To test live stdin, run a program that reads from standard input, then send a line after the console shows **Waiting for stdin**.

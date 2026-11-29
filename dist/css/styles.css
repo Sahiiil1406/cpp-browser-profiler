@@ -79,14 +79,7 @@ select {
 .top-inner, main { max-width: 100rem; margin: auto; padding-inline: clamp(1rem, 3.4vw, 3.65rem); }
 .top-inner { min-height: 4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .brand { display: flex; align-items: center; gap: .68rem; font-size: 1.27rem; font-weight: 760; letter-spacing: -.045em; }
-.mark {
-  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px;
-  width: 2rem; height: 2rem; border-radius: .58rem; color: var(--on-action); background: var(--action);
-  box-shadow: inset 0 1px 0 #fff4;
-}
-.mark i { display: block; width: 13px; height: 3px; background: currentColor; border-radius: 2px; }
-.mark i:first-child { width: 6px; }
-.mark i:last-child { width: 18px; }
+.brand-mark { display:block; width:2rem; height:2rem; flex:none; }
 .top-tools, .runtime, .theme, .actions, .settings { display: flex; align-items: center; }
 .top-tools { gap: clamp(.6rem, 2vw, 1.45rem); }
 .runtime { gap: .45rem; color: var(--muted); font-size: .83rem; font-weight: 640; }

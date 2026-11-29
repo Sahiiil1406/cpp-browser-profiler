@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="./assets/tracebench.ico" sizes="any">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Compile, run, and profile C and C++ with WebAssembly in your browser.">
-  <title>Stacklab — See where your code spends time</title>
+  <title>Tracebench — See where your code spends time</title>
   <link rel="stylesheet" href="./css/styles.css">
   <link rel="stylesheet" href="./css/landing.css">
   <script src="./js/theme.js"></script>
@@ -12,21 +13,24 @@
 <body class="landing">
 <header class="top">
   <div class="top-inner">
-    <a class="brand brand-link" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Stacklab</a>
-    <nav class="landing-nav" aria-label="Main navigation"><a href="#features">Features</a><a class="nav-open" href="./workspace.html">Open workspace</a></nav>
+    <a class="brand brand-link" href="./"><img class="brand-mark" src="./assets/tracebench.png" width="32" height="32" alt="">Tracebench</a>
+    <nav class="landing-nav" aria-label="Main navigation"><a href="#features">Features</a><a href="#experiments">Experiments</a><a class="nav-open" href="./workspace.html">Open workspace</a></nav>
   </div>
 </header>
 <main class="landing-main">
   <section class="landing-hero">
     <div class="hero-copy">
       <p class="hero-platform">C / C++ <span></span> WebAssembly</p>
-      <h1>See where your<br>code spends time.</h1>
-      <p class="hero-summary">Write, run, and profile C and C++ in one browser workspace. Follow every recorded call from your source to the flame graph.</p>
-      <a class="landing-action" href="./workspace.html"><span class="play" aria-hidden="true"></span> Open workspace</a>
+      <h1>Write code.<br>Trace calls.<br><em>Find the cost.</em></h1>
+      <div class="hero-aside">
+        <p class="hero-summary">A browser workspace for understanding what your C and C++ code actually does.</p>
+        <a class="landing-action" href="./workspace.html"><span class="play" aria-hidden="true"></span> Open workspace</a>
+      </div>
     </div>
-    <figure class="demo-window" aria-label="Illustrative view of the Stacklab editor and flame graph">
-      <div class="demo-title"><span class="demo-title-icon" aria-hidden="true">▥</span><strong>Performance workspace</strong><span class="demo-caption">Example profile</span></div>
+    <figure class="demo-window" aria-label="Illustrative view of the Tracebench editor and flame graph">
+      <div class="demo-title"><span class="demo-title-icon" aria-hidden="true">▥</span><strong>tracebench / workspace</strong><span class="demo-caption">Example profile</span></div>
       <div class="demo-body">
+        <aside class="demo-sidebar" aria-hidden="true"><span>EXPLORER</span><b>▾ Program</b><strong>◇ main.cpp</strong><small>C++17 · -O2</small></aside>
         <div class="demo-source">
           <div class="demo-label">main.cpp</div>
           <pre><code><span class="demo-comment">// Calculate a checksum</span>
@@ -38,7 +42,7 @@
 }</code></pre>
         </div>
         <div class="demo-profiler">
-          <div class="demo-label">Flame graph</div>
+          <div class="demo-label">Flame graph <span>BY CALLS</span></div>
           <div class="demo-chart">
             <span class="demo-frame demo-mix">mix <small>6 calls</small></span>
             <span class="demo-frame demo-main">main</span>
@@ -48,37 +52,58 @@
         </div>
       </div>
     </figure>
+    <div class="hero-caption"><span>CLANG / WASI</span><p>Compile locally, then follow execution from source to call stack.</p><span>IN-BROWSER TOOLCHAIN</span></div>
   </section>
   <section class="feature-section" id="features" aria-labelledby="features-title">
-    <h2 id="features-title">From source to stack.</h2>
+    <div class="feature-heading"><p class="hero-platform">THE WORKSPACE</p><h2 id="features-title">From source to stack.</h2></div>
     <div class="bento">
       <article class="bento-card bento-flame">
-        <div class="bento-symbol" aria-hidden="true">▥</div>
-        <h3>Explore recorded call paths</h3>
-        <p>Zoom into a frame, search by function, and inspect inclusive time, self time, and call counts.</p>
+        <div><span class="bento-symbol" aria-hidden="true">▥</span>
+        <h3>See what runs.</h3>
+        <p>Search call paths, zoom into frames, and compare inclusive time, self time, and call counts against a pinned baseline.</p></div>
         <div class="mini-flame" aria-hidden="true"><i>mix</i><i>reduce</i><i>batch</i><i>main</i><i>Program</i></div>
       </article>
       <article class="bento-card bento-compile">
-        <div class="bento-symbol" aria-hidden="true">‹/›</div>
-        <h3>Compile in the browser</h3>
-        <p>Clang compiles C11 and C++17 to WebAssembly. Your source stays in the browser.</p>
+        <div><span class="bento-symbol" aria-hidden="true">‹/›</span>
+        <h3>Build in the browser.</h3>
+        <p>Compile C11 or C++17 with Clang and send input to your running program from the console.</p></div>
         <div class="compile-flow" aria-hidden="true"><span>main.cpp</span><i></i><span>main.wasm</span></div>
       </article>
-      <article class="bento-card bento-console">
-        <div class="bento-symbol" aria-hidden="true">›_</div>
-        <h3>Talk to your program</h3>
-        <p>Send standard input and see output as your program runs.</p>
-        <div class="mini-console" aria-hidden="true"><span>stdin</span> 42<br><span>stdout</span> Checksum: 3289109007</div>
-      </article>
-      <article class="bento-card bento-compare">
-        <div class="bento-symbol" aria-hidden="true">≋</div>
-        <h3>Measure what changed</h3>
-        <p>Pin a baseline and compare execution time, call counts, and function self time on your next run.</p>
-        <div class="mini-compare" aria-label="Illustration of a baseline comparison"><span>Baseline <b>12.4 ms</b></span><span>Current <b>9.7 ms</b></span></div>
+      <article class="bento-card bento-inspect">
+        <div><span class="bento-symbol" aria-hidden="true">⧉</span>
+        <h3>Get closer to the machine.</h3>
+        <p>Step through source, inspect linear memory, and read the compiled Wasm. Explore branch prediction and cache behavior with labeled simulations.</p></div>
+        <div class="mini-console" aria-hidden="true"><span>main.cpp · line 12</span><br>global.get __stack_pointer<br>i32.const 16<br>i32.sub</div>
       </article>
     </div>
   </section>
-  <footer class="landing-footer"><span>Stacklab</span><a href="./workspace.html">Open workspace</a></footer>
+  <section class="landing-section" id="workflow" aria-labelledby="workflow-title">
+    <div class="section-intro"><h2 id="workflow-title">Your first profile.</h2><p>Start with the sample program and make one change you can measure.</p></div>
+    <ol class="workflow-list">
+      <li><h3>Load the example</h3><p>Open the workspace and select <strong>Load example</strong> to start with a program that has several call paths.</p></li>
+      <li><h3>Find where time goes</h3><p>Select <strong>Run &amp; profile</strong>, then click a frame to inspect its call count and self time.</p></li>
+      <li><h3>Compare a change</h3><p><strong>Pin baseline</strong>, change the code or optimization level, and rerun with the same input.</p></li>
+    </ol>
+    <a class="section-link" href="./workspace.html">Open the profiler workspace</a>
+  </section>
+  <section class="landing-section experiment-section" id="experiments" aria-labelledby="experiments-title">
+    <div class="section-intro"><h2 id="experiments-title">Try two experiments.</h2><p>Load the paired teaching examples in the Low-Level Lab and run each one with <strong>Run &amp; inspect</strong>.</p></div>
+    <div class="experiment-grid">
+      <article><div class="experiment-diagram branch-diagram" aria-hidden="true"><code>taken</code><code>taken</code><code>taken</code><code>fallthrough</code></div><h3>Predictable vs. alternating branches</h3><p>Compare the observed branch outcomes and see how often a two-bit predictor guesses wrong.</p></article>
+      <article><div class="experiment-diagram cache-diagram" aria-hidden="true"><code>0</code><code>1</code><code>2</code><code>3</code><code>4</code><code>5</code><code>6</code><code>7</code></div><h3>Sequential vs. strided memory</h3><p>Watch how the order of memory accesses changes simulated cache hit and miss counts.</p></article>
+    </div>
+    <a class="section-link" href="./workspace.html#low-level">Open the Low-Level Lab</a>
+  </section>
+  <section class="landing-section faq-section" id="faq" aria-labelledby="faq-title">
+    <div class="section-intro"><h2 id="faq-title">Before you run.</h2></div>
+    <div class="faq-list">
+      <details><summary>Where does my code run?</summary><p>Clang and the compiled WebAssembly program run in your browser. The first run downloads the compiler toolchain.</p></details>
+      <details><summary>Are cache misses and branch mispredictions measured on my CPU?</summary><p>Tracebench records branches and memory accesses from the instrumented program. A teaching model uses those events to simulate cache misses and branch mispredictions.</p></details>
+      <details><summary>Which run mode should I choose?</summary><p>Use <strong>Run &amp; profile</strong> for timing and baseline comparisons, <strong>Run &amp; inspect</strong> for low-level traces, and <strong>Debug</strong> for breakpoints and source stepping.</p></details>
+    </div>
+  </section>
+  <section class="landing-end"><h2>Open your next experiment.</h2><a class="landing-action" href="./workspace.html">Open workspace</a></section>
+  <footer class="landing-footer"><a class="brand brand-link" href="./">Tracebench</a><a href="#features">Features</a><a href="#experiments">Experiments</a><a href="#faq">FAQ</a><a href="./workspace.html">Workspace</a></footer>
 </main>
 </body>
 </html>

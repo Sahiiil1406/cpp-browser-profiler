@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="./assets/tracebench.ico" sizes="any">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Compile, run, and profile C and C++ with WebAssembly in your browser.">
-  <title>Stacklab — C/C++ Performance Workspace</title>
+  <title>Tracebench — C/C++ Performance Workspace</title>
   <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/workspace.css">
   <script src="./js/theme.js"></script>
   <script src="./js/flame.js" defer></script>
   <script src="./js/editor.js" defer></script>
@@ -13,19 +15,25 @@
   <script src="./js/lab-ui.js" defer></script>
   <script src="./js/app.js" defer></script>
 </head>
-<body>
+<body class="workspace-page">
 <header class="top">
   <div class="top-inner">
-    <a class="brand brand-link" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Stacklab</a>
+    <a class="brand brand-link" href="./"><img class="brand-mark" src="./assets/tracebench.png" width="32" height="32" alt="">Tracebench</a>
     <div class="top-tools">
       <span class="runtime"><i></i> WebAssembly</span>
       <label class="theme"><span aria-hidden="true">◐</span><span class="sr">Appearance</span><select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
     </div>
   </div>
 </header>
-<main>
+<main class="workspace-shell">
+  <nav class="work-rail" aria-label="Workspace sections">
+    <a href="#source-panel"><span aria-hidden="true">‹/›</span> Editor</a>
+    <a href="#console-panel"><span aria-hidden="true">›_</span> Console</a>
+    <a href="#profiler-panel"><span aria-hidden="true">▥</span> Profiler</a>
+    <a href="#low-level"><span aria-hidden="true">⧉</span> Lab</a>
+  </nav>
   <section class="intro">
-    <div><h1>Performance workspace</h1><p>Write, run, and inspect C and C++ in your browser.</p></div>
+    <div><h1>Performance workspace</h1><p>Browser compiler, profiler, and debugger</p></div>
     <div class="actions"><button id="example">Load example</button><button id="run-inspect" type="button">Run &amp; inspect</button><button id="run-debug" type="button">Debug</button><button class="primary" id="run"><span class="play" aria-hidden="true"></span> Run &amp; profile <kbd>Ctrl ↵</kbd></button></div>
   </section>
       <div id="debug-controls" hidden>
@@ -35,20 +43,20 @@
       </div>
   <div class="workspace">
     <div class="coding">
-      <section class="panel editor">
+      <section class="panel editor" id="source-panel">
         <div class="bar"><h2><span class="icon" aria-hidden="true">‹/›</span> Editor</h2><div class="settings"><label><span class="sr">Language</span><select id="language"><option value="cpp">C++17</option><option value="c">C11</option></select></label><label><span class="sr">Optimization</span><select id="optimization"><option value="0">-O0</option><option value="1">-O1</option><option value="2" selected>-O2</option><option value="3">-O3</option></select></label></div></div>
         <div class="file"><span class="file-tab"><span class="file-icon" aria-hidden="true">C+</span><span id="filename">main.cpp</span></span><div class="editor-tools"><button class="quiet" id="editor-find" type="button">Find</button><button class="quiet" id="editor-goto" type="button">Go to line</button><button class="quiet" id="editor-breakpoint" type="button" title="Toggle breakpoint on the current line">Breakpoint</button></div></div>
         <form id="editor-command" class="editor-command" hidden><label for="editor-query" id="editor-prompt">Find in source</label><input id="editor-query" autocomplete="off" spellcheck="false"><span id="editor-result" role="status"></span><button id="editor-prev" type="button" aria-label="Previous match">↑</button><button id="editor-next" type="submit" aria-label="Next match">↓</button><button id="editor-close" type="button" aria-label="Close editor toolbar">×</button></form>
         <div class="code"><div id="lines" aria-label="Source lines and breakpoints"></div><div class="source"><div id="active-line" aria-hidden="true"></div><pre id="highlight" aria-hidden="true"></pre><textarea id="source" aria-label="Source code" aria-describedby="editor-keys" spellcheck="false" autocapitalize="off" wrap="off"></textarea></div></div>
         <span id="editor-keys" class="sr">Tab indents. Escape moves focus to the editor toolbar. Control or Command F finds text, and Control or Command G goes to a line.</span><div class="editor-status"><button id="editor-diagnostic" class="quiet" hidden></button><span id="line-count"></span><span id="cursor-position">Ln 1, Col 1</span></div>
       </section>
-      <section class="panel console">
+      <section class="panel console" id="console-panel">
         <div class="bar"><h2><span class="icon" aria-hidden="true">›_</span> Console</h2><button class="quiet" id="clear">Clear</button></div>
         <pre id="output" aria-label="Program output" aria-live="polite">Ready to compile.</pre>
         <form id="stdin"><label for="input">stdin</label><input id="input" placeholder="Type program input…" autocomplete="off" spellcheck="false"><button id="send" type="submit">Send</button><button id="eof" type="button" title="Send end of input" disabled>EOF</button></form>
       </section>
     </div>
-    <section class="panel profiler">
+    <section class="panel profiler" id="profiler-panel">
       <div class="bar"><h2><span class="icon" aria-hidden="true">▥</span> Profiler</h2><button class="pin" id="pin" disabled>Pin baseline</button></div>
       <div class="profbody">
         <div class="metrics" id="metrics">
@@ -91,7 +99,7 @@
     </div>
     <div class="lab-body">
       <p id="lab-status" role="status">Run &amp; inspect to collect Wasm events. Debug opens source stepping.</p>
-      <p id="debug-unavailable" hidden>Debug requires cross-origin isolation. Open Stacklab directly in a browser that supports shared memory.</p>
+      <p id="debug-unavailable" hidden>Debug requires cross-origin isolation. Open Tracebench directly in a browser that supports shared memory.</p>
       <div id="lab-tabs" class="tabs" aria-label="Low-level views">
         <button data-lab-tab="branches" aria-pressed="true">Branches</button><button data-lab-tab="cache" aria-pressed="false">Cache</button><button data-lab-tab="memory" aria-pressed="false">Memory</button><button data-lab-tab="assembly" aria-pressed="false">Assembly</button>
       </div>
