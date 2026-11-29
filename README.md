@@ -2,6 +2,33 @@
 
 Stacklab compiles single-file C11 and C++17 programs to WebAssembly and runs them in a browser worker. Source, input, and profiling results stay in the browser.
 
+## Deploy on Vercel
+
+1. Push this directory as the root of your GitHub repository.
+2. In Vercel, choose **Add New → Project** and import the repository. Use the repository root. If Stacklab is in a monorepo, use `stacklab` as the Root Directory.
+3. Click **Deploy**. The checked-in `vercel.json` selects the **Other** preset, serves `dist/`, skips installation and build, and sets the isolation headers for live stdin. No environment variables are required.
+
+After deploying, click **Run & profile**. To test live stdin, run a program that reads from standard input, then send a line after the console shows **Waiting for stdin**.
+
+## Project layout
+
+```text
+stacklab/
+├── vercel.json           Vercel static hosting and response headers
+├── serve.py              Local preview server with matching isolation headers
+└── dist/                 Deployable static website
+    ├── index.html
+    ├── isolation.js      Service worker for hosts without isolation headers
+    ├── css/styles.css
+    ├── js/
+    │   ├── app.js        Editor, console, flame graph, and comparisons
+    │   ├── engine.js     Compiler and WASI execution worker
+    │   └── profile.js    Function instrumentation and timing
+    └── vendor/           Clang adapter and license
+```
+
+## Run locally
+
 From this directory, run `python3 serve.py` and open `http://127.0.0.1:8000`. The first run downloads about 58 MiB of [Clang, LLD, and the WASI sysroot](https://github.com/binji/wasm-clang). No local compiler is required.
 
 - Use **Run & profile** to compile and execute. Use **Stop** to terminate a build or program.
@@ -12,3 +39,4 @@ From this directory, run `python3 serve.py` and open `http://127.0.0.1:8000`. Th
 The flame graph measures instrumented elapsed time, excluding time blocked on interactive stdin. Function calls and coverage count entries in the optimized translation unit. Inlined calls and functions from precompiled libraries may be absent, and instrumentation adds overhead. Browsers do not provide hardware cycle counters. Compare runs with matching inputs and browser conditions. This toolchain targets WASI, with a single source file and limited operating-system features.
 
 The vendored Clang JavaScript adapter is based on the Apache-2.0-licensed wasm-clang project. Its local changes allow custom WASI stream callbacks and profiling imports.
+# cpp-browser-profiler
