@@ -38,7 +38,7 @@ function getToolchain() {
   return api;
 }
 
-async function build({source, language, optimization}) {
+async function build({source, language, optimization, preserveFrames}) {
   const compiler = getToolchain();
   await compiler.ready;
   const isC = language === 'c';
@@ -51,7 +51,8 @@ async function build({source, language, optimization}) {
   output('Compiling ' + input + '…\n');
   await compiler.run(clang, 'clang', '-cc1', '-triple', 'wasm32-unknown-wasi',
     '-emit-llvm', ...compiler.clangCommonArgs.filter(arg => arg !== '-fcolor-diagnostics'),
-    isC ? '-std=c11' : '-std=c++17', `-O${optimization}`, '-o', irFile, '-x',
+    isC ? '-std=c11' : '-std=c++17', `-O${optimization}`,
+    ...(preserveFrames ? ['-fno-inline'] : []), '-o', irFile, '-x',
     isC ? 'c' : 'c++', input);
   const ir = new TextDecoder().decode(compiler.memfs.getFileContents(irFile));
   const {instrumented, names} = instrumentIR(ir);

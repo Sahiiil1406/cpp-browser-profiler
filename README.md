@@ -17,11 +17,13 @@ stacklab/
 ├── vercel.json           Vercel static hosting and response headers
 ├── serve.py              Local preview server with matching isolation headers
 └── dist/                 Deployable static website
-    ├── index.html
+    ├── index.html        Landing page
+    ├── workspace.html    Editor, console, and profiler
     ├── isolation.js      Service worker for hosts without isolation headers
     ├── css/styles.css
     ├── js/
     │   ├── app.js        Editor, console, flame graph, and comparisons
+    │   ├── editor.js     Editing and source navigation
     │   ├── flame.js      Flame graph, function search, and frame inspector
     │   ├── theme.js      System, light, and dark appearance
     │   ├── engine.js     Compiler and WASI execution worker
@@ -42,3 +44,14 @@ The flame graph measures instrumented elapsed time, excluding time blocked on in
 
 The vendored Clang JavaScript adapter is based on the Apache-2.0-licensed wasm-clang project. Its local changes allow custom WASI stream callbacks and profiling imports.
 # cpp-browser-profiler
+
+
+## Flame graph behavior
+
+Stack widths represent aggregate inclusive time or recorded calls. Sibling stacks have a stable alphabetical order, following [Brendan Gregg's FlameGraph](https://github.com/brendangregg/FlameGraph). The horizontal scale represents total weight across call stacks. The default **Width · Auto** view switches to recorded call counts when a measured frame would be too narrow to read, including frames below the browser's timer resolution. You can explicitly choose **Time** or **Calls**.
+
+**Preserve call frames** disables regular inlining for new profiling runs. This keeps more function boundaries at optimized settings, with a potential change in measured performance. Turn it off to use the selected optimization level's normal inlining behavior. Keep this setting consistent when comparing against a baseline.
+
+Run flame graph layout regression checks with `node --test tests/flame.test.cjs`.
+
+Open **Workspace** from the landing page. Use **Find** or Ctrl/⌘+F inside the editor to search and **Go to line** or Ctrl/⌘+G to jump to a line. Tab indents, Shift+Tab outdents, and Escape moves focus to the toolbar. Compiler errors with a source location can jump to the reported line.

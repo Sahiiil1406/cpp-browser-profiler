@@ -3,6 +3,7 @@ const editor = $('source');
 const output = $('output');
 const language = $('language');
 const optimization = $('optimization');
+const preserveFrames = $('preserve-frames');
 const input = $('input');
 const readyForLiveInput = self.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined';
 const number = new Intl.NumberFormat();
@@ -99,6 +100,7 @@ let zoom;
 let baseline = readLocal('stacklab.baseline.v1');
 let queuedInput = '';
 let outputBuffer = '';
+let buildOutput = '';
 let repaintQueued = false;
 let visibleView = 'flame';
 let completed = 0;
@@ -106,6 +108,7 @@ const settings = readLocal('stacklab.editor.v1');
 if (settings) {
   language.value = settings.language;
   optimization.value = settings.optimization;
+  preserveFrames.checked = settings.preserveFrames ?? true;
 }
 editor.value = settings?.source ?? examples.cpp;
 
@@ -137,10 +140,11 @@ function syncScroll() {
   $('highlight').scrollTop = editor.scrollTop;
   $('highlight').scrollLeft = editor.scrollLeft;
   $('lines').scrollTop = editor.scrollTop;
+  updateEditorPosition();
 }
 function persistEditor() {
   renderCode();
-  saveLocal('stacklab.editor.v1', {source: editor.value, language: language.value, optimization: optimization.value});
+  saveLocal('stacklab.editor.v1', {source: editor.value, language: language.value, optimization: optimization.value, preserveFrames: preserveFrames.checked});
 }
 
 function append(text) {
@@ -186,7 +190,10 @@ function stop(reason = 'Stopped') {
   append('\n[' + reason + ']\n');
 }
 function receive({data}) {
-  if (data.type === 'output') append(data.text);
+  if (data.type === 'output') {
+    if (stage === 'building') buildOutput = (buildOutput + data.text).slice(-200_000);
+    append(data.text);
+  }
   if (data.type === 'running') {
     setStage('running');
     status('Running WebAssembly', 'busy');
@@ -196,6 +203,7 @@ function receive({data}) {
     status('Waiting for stdin', 'busy');
   }
   if (data.type === 'failed') {
+    showEditorDiagnostic(buildOutput);
     append('\n' + data.message + '\n');
     setStage('idle');
     status('Build failed', 'error');
@@ -228,11 +236,18 @@ function run() {
   clearOutput();
   queuedInput = '';
   input.value = '';
-  activeRun = {language: language.value, optimization: optimization.value, input: stdin, liveInput: Boolean(channel)};
+  buildOutput = '';
+  showEditorDiagnostic('');
+  activeRun = {
+    language: language.value,
+    optimization: optimization.value,
+    preserveFrames: preserveFrames.checked,
+    input: stdin,
+  };
   setStage('building');
   status('Building with Clang', 'busy');
   append('Preparing toolchain…\n');
-  worker.postMessage({source: editor.value, language: language.value, optimization: optimization.value, input: stdin, channel});
+  worker.postMessage({source: editor.value, ...activeRun, channel});
 }
 
 function sendInput(eof = false) {
@@ -319,6 +334,7 @@ function renderComparison() {
   const differences = [
     baseline.language !== profile.language && 'language',
     baseline.optimization !== profile.optimization && 'optimization',
+    Boolean(baseline.preserveFrames) !== profile.preserveFrames && 'call-frame setting',
     baseline.input !== profile.input && 'stdin',
   ].filter(Boolean);
   if (differences.length) description.append(' · Changed ' + differences.join(', '));
@@ -377,15 +393,8 @@ function showView(view) {
 
 editor.addEventListener('input', persistEditor);
 editor.addEventListener('scroll', syncScroll);
-editor.addEventListener('keydown', event => {
-  if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
-    event.preventDefault();
-    editor.setRangeText('    ', editor.selectionStart, editor.selectionEnd, 'end');
-    persistEditor();
-  }
-  if (event.key === 'Escape') editor.blur();
-});
-language.onchange = optimization.onchange = persistEditor;
+setupEditor();
+language.onchange = optimization.onchange = preserveFrames.onchange = persistEditor;
 $('example').onclick = () => { editor.value = examples[language.value]; persistEditor(); };
 $('run').onclick = run;
 $('clear').onclick = clearOutput;
@@ -425,3 +434,5 @@ if (!readyForLiveInput) {
 }
 renderCode();
 renderProfile();
+
+observeFlameGraph();

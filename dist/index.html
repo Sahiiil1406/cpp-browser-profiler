@@ -4,74 +4,81 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Compile, run, and profile C and C++ with WebAssembly in your browser.">
-  <title>Stacklab — C/C++ Performance Workspace</title>
+  <title>Stacklab — See where your code spends time</title>
   <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/landing.css">
   <script src="./js/theme.js"></script>
-  <script src="./js/flame.js" defer></script>
-  <script src="./js/app.js" defer></script>
 </head>
-<body>
+<body class="landing">
 <header class="top">
   <div class="top-inner">
-    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Stacklab</div>
-    <div class="top-tools">
-      <span class="runtime"><i></i> WebAssembly</span>
-      <label class="theme"><span aria-hidden="true">◐</span><span class="sr">Appearance</span><select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-    </div>
+    <a class="brand brand-link" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Stacklab</a>
+    <nav class="landing-nav" aria-label="Main navigation"><a href="#features">Features</a><a class="nav-open" href="./workspace.html">Open workspace</a></nav>
   </div>
 </header>
-<main>
-  <section class="intro">
-    <div><h1>Performance workspace</h1><p>Write, run, and inspect C and C++ in your browser.</p></div>
-    <div class="actions"><button id="example">Load example</button><button class="primary" id="run"><span class="play" aria-hidden="true"></span> Run &amp; profile <kbd>Ctrl ↵</kbd></button></div>
-  </section>
-  <div class="workspace">
-    <div class="coding">
-      <section class="panel editor">
-        <div class="bar"><h2><span class="icon" aria-hidden="true">‹/›</span> Editor</h2><div class="settings"><label><span class="sr">Language</span><select id="language"><option value="cpp">C++17</option><option value="c">C11</option></select></label><label><span class="sr">Optimization</span><select id="optimization"><option value="0">-O0</option><option value="1">-O1</option><option value="2" selected>-O2</option><option value="3">-O3</option></select></label></div></div>
-        <div class="file"><span class="file-tab"><span class="file-icon" aria-hidden="true">C+</span><span id="filename">main.cpp</span></span><span id="line-count"></span></div>
-        <div class="code"><div id="lines" aria-hidden="true"></div><div class="source"><pre id="highlight" aria-hidden="true"></pre><textarea id="source" aria-label="Source code" spellcheck="false" autocapitalize="off" wrap="off"></textarea></div></div>
-      </section>
-      <section class="panel console">
-        <div class="bar"><h2><span class="icon" aria-hidden="true">›_</span> Console</h2><button class="quiet" id="clear">Clear</button></div>
-        <pre id="output" aria-label="Program output" aria-live="polite">Ready to compile.</pre>
-        <form id="stdin"><label for="input">stdin</label><input id="input" placeholder="Type program input…" autocomplete="off" spellcheck="false"><button id="send" type="submit">Send</button><button id="eof" type="button" title="Send end of input" disabled>EOF</button></form>
-      </section>
+<main class="landing-main">
+  <section class="landing-hero">
+    <div class="hero-copy">
+      <p class="hero-platform">C / C++ <span></span> WebAssembly</p>
+      <h1>See where your<br>code spends time.</h1>
+      <p class="hero-summary">Write, run, and profile C and C++ in one browser workspace. Follow every recorded call from your source to the flame graph.</p>
+      <a class="landing-action" href="./workspace.html"><span class="play" aria-hidden="true"></span> Open workspace</a>
     </div>
-    <section class="panel profiler">
-      <div class="bar"><h2><span class="icon" aria-hidden="true">▥</span> Profiler</h2><button class="pin" id="pin" disabled>Pin baseline</button></div>
-      <div class="profbody">
-        <div class="metrics" id="metrics">
-          <div><span>Execution time</span><strong id="time">—</strong><small id="time-delta">Excludes stdin wait</small></div>
-          <div><span>Function calls</span><strong id="calls">—</strong><small id="calls-delta">Instrumented entries</small></div>
-          <div><span>Functions hit</span><strong id="functions">—</strong><small id="functions-delta">Unique functions</small></div>
+    <figure class="demo-window" aria-label="Illustrative view of the Stacklab editor and flame graph">
+      <div class="demo-title"><span class="demo-title-icon" aria-hidden="true">▥</span><strong>Performance workspace</strong><span class="demo-caption">Example profile</span></div>
+      <div class="demo-body">
+        <div class="demo-source">
+          <div class="demo-label">main.cpp</div>
+          <pre><code><span class="demo-comment">// Calculate a checksum</span>
+<span class="demo-key">int</span> main() {
+  <span class="demo-key">auto</span> checksum = <span class="demo-num">42u</span>;
+  <span class="demo-key">for</span> (<span class="demo-key">int</span> i = <span class="demo-num">0</span>; i &lt; <span class="demo-num">6</span>; ++i)
+    checksum = mix(checksum);
+  std::printf(<span class="demo-str">"%u\n"</span>, checksum);
+}</code></pre>
         </div>
-        <div class="graphbar"><div class="tabs" aria-label="Profiler view"><button id="flame-tab" aria-pressed="true">Flame graph</button><button id="compare-tab" aria-pressed="false">Compare</button></div></div>
-        <div id="flame-view">
-          <div class="graph-tools">
-            <label class="search"><span aria-hidden="true">⌕</span><span class="sr">Find a function</span><input type="search" id="frame-search" placeholder="Find a function…" disabled></label>
-            <label><span class="sr">Frame width</span><select id="weight" disabled><option value="time">Width · Time</option><option value="calls">Width · Calls</option></select></label>
+        <div class="demo-profiler">
+          <div class="demo-label">Flame graph</div>
+          <div class="demo-chart">
+            <span class="demo-frame demo-mix">mix <small>6 calls</small></span>
+            <span class="demo-frame demo-main">main</span>
+            <span class="demo-frame demo-program">Program</span>
           </div>
-          <div id="stack-explorer" hidden>
-            <nav class="stack-path" id="stack-path" aria-label="Zoomed call path"></nav>
-            <button id="reset" class="quiet" hidden>Reset zoom</button>
-          </div>
-          <div class="chart">
-            <div id="graph" class="graph"><div class="empty"><div class="empty-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><strong>Waiting for a profile</strong><p>Run your code to see which functions use the most time.</p></div></div>
-            <div id="scale" class="scale" hidden></div>
-          </div>
-          <div id="selection" class="selection" hidden></div>
-          <section id="functions-panel" class="functions-panel" hidden>
-            <div class="function-heading"><h3 id="functions-heading">Functions by self time</h3><span id="result-count" aria-live="polite"></span></div>
-            <div id="function-list"></div>
-          </section>
+          <div class="demo-axis"><span>0</span><span>Recorded calls</span><span>7</span></div>
         </div>
-        <div id="comparison" hidden></div>
-        <div class="runmeta"><span id="profile-meta">No completed run</span><span title="Web browsers do not expose hardware performance counters">Hardware cycles unavailable</span></div>
       </div>
-    </section>
-  </div>
-  <footer><span id="status" role="status"><i></i> Ready</span><span>Clang / WASI · Local execution</span></footer>
+    </figure>
+  </section>
+  <section class="feature-section" id="features" aria-labelledby="features-title">
+    <h2 id="features-title">From source to stack.</h2>
+    <div class="bento">
+      <article class="bento-card bento-flame">
+        <div class="bento-symbol" aria-hidden="true">▥</div>
+        <h3>Explore recorded call paths</h3>
+        <p>Zoom into a frame, search by function, and inspect inclusive time, self time, and call counts.</p>
+        <div class="mini-flame" aria-hidden="true"><i>mix</i><i>reduce</i><i>batch</i><i>main</i><i>Program</i></div>
+      </article>
+      <article class="bento-card bento-compile">
+        <div class="bento-symbol" aria-hidden="true">‹/›</div>
+        <h3>Compile in the browser</h3>
+        <p>Clang compiles C11 and C++17 to WebAssembly. Your source stays in the browser.</p>
+        <div class="compile-flow" aria-hidden="true"><span>main.cpp</span><i></i><span>main.wasm</span></div>
+      </article>
+      <article class="bento-card bento-console">
+        <div class="bento-symbol" aria-hidden="true">›_</div>
+        <h3>Talk to your program</h3>
+        <p>Send standard input and see output as your program runs.</p>
+        <div class="mini-console" aria-hidden="true"><span>stdin</span> 42<br><span>stdout</span> Checksum: 3289109007</div>
+      </article>
+      <article class="bento-card bento-compare">
+        <div class="bento-symbol" aria-hidden="true">≋</div>
+        <h3>Measure what changed</h3>
+        <p>Pin a baseline and compare execution time, call counts, and function self time on your next run.</p>
+        <div class="mini-compare" aria-label="Illustration of a baseline comparison"><span>Baseline <b>12.4 ms</b></span><span>Current <b>9.7 ms</b></span></div>
+      </article>
+    </div>
+  </section>
+  <footer class="landing-footer"><span>Stacklab</span><a href="./workspace.html">Open workspace</a></footer>
 </main>
 </body>
 </html>

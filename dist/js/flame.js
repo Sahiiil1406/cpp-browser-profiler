@@ -8,11 +8,50 @@ function indexCallTree(root) {
   function visit(node, parent) {
     const record = {node, parent, self: selfTime(node), calls: node === root ? 0 : node.calls};
     records.set(node, record);
-    for (const child of node.children) record.calls += visit(child, record).calls;
+    record.children = node.children.map(child => visit(child, record)).sort((a, b) =>
+      a.node.name.localeCompare(b.node.name) || (a.node.symbol || '').localeCompare(b.node.symbol || ''));
+    record.time = record.self;
+    record.smallestDescendant = Infinity;
+    for (const child of record.children) {
+      record.calls += child.calls;
+      record.time += child.time;
+      record.smallestDescendant = Math.min(record.smallestDescendant, child.time, child.smallestDescendant);
+    }
     return record;
   }
   visit(root, null);
   return records;
+}
+
+function chooseFrameMetric(record, preference, plotWidth) {
+  if (preference !== 'auto') return preference;
+  const smallestWidth = record.time ? plotWidth * record.smallestDescendant / record.time : 0;
+  return record.calls && smallestWidth < 24 ? 'calls' : 'time';
+}
+
+// Partition exclusive stack weights into stable, contiguous frame intervals.
+function layoutFlameGraph(root, metric, matches) {
+  const total = root[metric];
+  const frames = [];
+  let maxDepth = 0;
+  let matchedWeight = 0;
+
+  function visit(record, depth, start, ancestorMatched = false) {
+    const width = record[metric];
+    if (!width) return;
+    const matched = matches.has(record);
+    if (matched && !ancestorMatched) matchedWeight += width;
+    frames.push({record, depth, start: start / total, width: width / total, matched});
+    maxDepth = Math.max(maxDepth, depth);
+    let cursor = start;
+    for (const child of record.children) {
+      visit(child, depth + 1, cursor, ancestorMatched || matched);
+      cursor += child[metric];
+    }
+  }
+
+  if (total) visit(root, 0, 0);
+  return {frames, maxDepth, total, matchedWeight};
 }
 
 function frameHue(node) {
@@ -145,6 +184,7 @@ function showFunctionTable(records, matches, query) {
 let indexedProfile;
 let indexedTree;
 let tableQuery;
+let displayedMetric;
 
 function renderGraph() {
   const root = zoom || profile?.tree;
@@ -160,22 +200,27 @@ function renderGraph() {
   const current = records.get(root);
   const matches = new Set([...records.values()].filter(({node}) => query &&
     (node.name.toLowerCase().includes(query) || node.symbol?.toLowerCase().includes(query))));
-  const byCalls = $('weight').value === 'calls';
-  const measure = byCalls ? record => record.calls : record => record.node.ms;
-  const frames = document.createElement('div');
-  frames.className = 'frames';
-  let maxDepth = 0;
-  function draw(record, depth, left, width) {
-    if (width < .16) return;
+  const graph = $('graph');
+  const preference = $('weight').value;
+  const metric = chooseFrameMetric(current, preference, graph.clientWidth || 600);
+  displayedMetric = metric;
+  const {frames, maxDepth, total, matchedWeight} = layoutFlameGraph(current, metric, matches);
+  const plot = document.createElement('div');
+  plot.className = 'frames';
+  const fragment = document.createDocumentFragment();
+  for (const {record, depth, start, width, matched} of frames) {
     const {node} = record;
     const frame = document.createElement('button');
     frame.className = 'frame';
-    frame.classList.toggle('dimmed', Boolean(query) && !matches.has(record));
-    frame.style.left = left + '%';
-    frame.style.width = width + '%';
+    frame.classList.toggle('dimmed', Boolean(query) && !matched);
+    frame.classList.toggle('match', matched);
+    frame.style.left = start * 100 + '%';
+    frame.style.width = width * 100 + '%';
     frame.style.bottom = depth * 1.75 + 'rem';
     frame.style.setProperty('--frame', frameHue(node));
-    frame.textContent = node.name;
+    const label = document.createElement('span');
+    label.textContent = node.name;
+    frame.append(label);
     const details = node.name + ' · ' + milliseconds(node.ms) + ' inclusive · ' + milliseconds(record.self) +
       ' self' + (record.parent ? ' · ' + number.format(node.calls) + ' calls' : '');
     frame.title = details;
@@ -186,32 +231,33 @@ function renderGraph() {
     };
     frame.onblur = () => showFrame(current);
     frame.onclick = () => zoomTo(node);
-    frames.append(frame);
-    maxDepth = Math.max(maxDepth, depth);
-
-    const children = node.children.map(child => records.get(child));
-    const childTotal = children.reduce((sum, child) => sum + measure(child), 0);
-    const scale = Math.max(measure(record), childTotal);
-    let cursor = left;
-    for (const child of children) {
-      const portion = scale ? width * measure(child) / scale : 0;
-      draw(child, depth + 1, cursor, portion);
-      cursor += portion;
-    }
+    fragment.append(frame);
   }
-  draw(current, 0, 0, 100);
-  frames.style.height = (maxDepth + 1) * 1.75 + .18 + 'rem';
-  $('graph').replaceChildren(frames);
-  $('graph').scrollTop = $('graph').scrollHeight;
+  plot.append(fragment);
+  plot.style.height = (maxDepth + 1) * 1.75 + .18 + 'rem';
+  graph.replaceChildren(plot);
+  graph.scrollTop = graph.scrollHeight;
 
   const labels = Array.from({length: 5}, (_, tick) => {
     const marker = document.createElement('span');
-    const value = measure(current) * tick / 4;
-    marker.textContent = byCalls ? number.format(Math.round(value)) : milliseconds(value);
+    const value = total * tick / 4;
+    marker.textContent = metric === 'calls' ? number.format(Math.round(value)) : milliseconds(value);
     return marker;
   });
   $('scale').replaceChildren(...labels);
-  $('scale').setAttribute('aria-label', byCalls ? 'Subtree function calls' : 'Cumulative inclusive time');
+  $('scale').setAttribute('aria-label', metric === 'calls' ? 'Recorded subtree calls' : 'Cumulative stack weight');
+
+  const notes = [];
+  if (!current.calls) notes.push('No function entries were recorded in this view.');
+  if (preference === 'auto' && metric === 'calls') {
+    notes.push('Auto is showing recorded calls so very short functions stay visible.');
+  } else if (metric === 'time' && current.smallestDescendant === 0) {
+    notes.push('Use Width · Calls to see frames with zero measured time.');
+  }
+  if (query && total) notes.push('Matches cover ' + (100 * matchedWeight / total).toFixed(1) +
+    '% of ' + (metric === 'calls' ? 'recorded calls' : 'measured time') + ' in this view.');
+  $('graph-note').textContent = notes.join(' ');
+  $('graph-note').hidden = !notes.length;
   for (const id of ['stack-explorer', 'scale', 'selection', 'functions-panel']) $(id).hidden = false;
   for (const id of ['frame-search', 'weight']) $(id).disabled = false;
   $('reset').hidden = !zoom;
@@ -221,4 +267,15 @@ function renderGraph() {
     showFunctionTable(records, matches, query);
     tableQuery = query;
   }
+}
+
+function observeFlameGraph() {
+  // Re-evaluate Auto when the available plot width changes.
+  new ResizeObserver(() => {
+    if (!indexedTree || $('weight').value !== 'auto') return;
+    const width = $('graph').clientWidth;
+    if (width && chooseFrameMetric(indexedTree.get(zoom || profile.tree), 'auto', width) !== displayedMetric) {
+      renderGraph();
+    }
+  }).observe($('graph'));
 }

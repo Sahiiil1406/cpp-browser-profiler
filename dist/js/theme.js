@@ -17,6 +17,7 @@ setAppearance(preferredAppearance);
 
 document.addEventListener('DOMContentLoaded', () => {
   const appearance = document.getElementById('theme');
+  if (!appearance) return;
   appearance.value = preferredAppearance;
   appearance.addEventListener('change', () => {
     setAppearance(appearance.value);

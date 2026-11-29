@@ -221,3 +221,37 @@ footer i { margin-right: .2rem; } footer i.busy { background: var(--accent); } f
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .top { background: var(--paper); backdrop-filter: none; }
 }
+
+.graphbar { flex-wrap: wrap; align-items: center; gap: .5rem; }
+.frame-option { display: inline-flex; align-items: center; gap: .35rem; color: var(--muted); font-size: .8rem; cursor: pointer; }
+.frame-option input { accent-color: var(--action); margin: 0; }
+.frame {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: inset 0 0 0 .5px var(--recess);
+}
+.frame > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-inline: .31rem;
+  pointer-events: none;
+}
+.frame.match { box-shadow: inset 0 0 0 1px var(--accent); }
+.graph-note { margin-top: .52rem; font-size: .8rem; }
+
+.brand-link { color: inherit; text-decoration: none; }
+.editor-tools { display: flex; gap: .12rem; align-items: center; }
+.editor-tools button { min-height: 1.65rem; padding: .16rem .43rem; font-size: .75rem; }
+.editor-command { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; padding: .38rem .55rem; background: var(--toolbar); border-bottom: 1px solid var(--line); }
+.editor-command label { color: var(--muted); font-size: .73rem; }
+.editor-command input { flex: 1; min-width: 4rem; border: 1px solid var(--line); border-radius: .35rem; background: var(--paper); padding: .25rem .37rem; font: .8rem var(--mono); }
+.editor-command button { min-height: 1.65rem; padding: .14rem .34rem; }
+#editor-result { color: var(--muted); font-size: .71rem; }
+.editor-status { display: flex; justify-content: flex-end; align-items: center; gap: .7rem; min-height: 1.9rem; padding: .2rem .65rem; border-top: 1px solid var(--line); background: var(--toolbar); color: var(--muted); font: .72rem var(--mono); }
+#editor-diagnostic { margin-right: auto; color: var(--bad); font: inherit; min-height: 1.45rem; padding: .14rem .3rem; }
+.source { overflow: hidden; }
+#active-line { position: absolute; inset-inline: 0; pointer-events: none; top: calc(.7rem + var(--editor-line, 0) * 1.3776rem - var(--editor-scroll, 0px)); height: 1.3776rem; background: var(--accent-soft); opacity: .48; }
+.code .source:not(:focus-within) #active-line { opacity: .28; }

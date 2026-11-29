@@ -24,9 +24,23 @@ function instrumentIR(ir) {
 }
 
 function simpleFunctionName(name) {
-  if (!name.startsWith('_Z') || name.startsWith('_ZN')) return name;
-  const parsed = name.slice(2).match(/^(\d+)([a-zA-Z_][a-zA-Z_0-9]*)/);
-  return parsed ? parsed[2].slice(0, Number(parsed[1])) : name;
+  if (!name.startsWith('_Z')) return name;
+  const nested = name.startsWith('_ZN');
+  let encoded = name.slice(nested ? 3 : 2).replace(nested ? /^[rVKRO]+/ : /^L/, '');
+  const parts = [];
+  // Recognize length-prefixed Itanium names. Keep complex symbols available verbatim.
+  while (encoded) {
+    const length = encoded.match(/^[1-9]\d*/)?.[0];
+    if (!length) break;
+    const size = Number(length);
+    const part = encoded.slice(length.length, length.length + size);
+    if (part.length !== size || !/^[a-zA-Z_$][\w$]*$/.test(part)) break;
+    parts.push(part);
+    encoded = encoded.slice(length.length + size);
+    if (!nested) return part;
+    if (encoded.startsWith('E')) return parts.join('::');
+  }
+  return name;
 }
 
 function makeProfiler(names) {
