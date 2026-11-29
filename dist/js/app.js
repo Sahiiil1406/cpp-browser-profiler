@@ -200,7 +200,7 @@ function run() {
     return;
   }
   if (!worker) {
-    worker = new Worker('./engine.js');
+    worker = new Worker('./js/engine.js');
     worker.onmessage = receive;
     worker.onerror = event => stop(event.message || 'Compiler worker failed');
   }

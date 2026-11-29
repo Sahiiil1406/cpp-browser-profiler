@@ -1,5 +1,5 @@
 /* global API */
-importScripts('./vendor/wasm-clang.js', './profile.js');
+importScripts('../vendor/wasm-clang.js', './profile.js');
 
 const toolchain = 'https://binji.github.io/wasm-clang/';
 const send = (type, data = {}) => postMessage({type, ...data});
