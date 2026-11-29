@@ -37,6 +37,7 @@ function makeProfiler(names) {
   let hiddenDepth = 0;
   let nodes = 1;
   let calls = 0;
+  let omittedCalls = 0;
   let started;
   let waitingSince;
   let waitMs = 0;
@@ -45,12 +46,18 @@ function makeProfiler(names) {
   function enter(slot) {
     calls++;
     unique.add(slot);
-    if (hiddenDepth || stack.length >= 64 || nodes >= 8000) {
+    if (hiddenDepth || stack.length >= 64) {
+      omittedCalls++;
       hiddenDepth++;
       return;
     }
     const parent = stack.at(-1)?.frame || root;
     if (!parent.children.has(slot)) {
+      if (nodes >= 8000) {
+        omittedCalls++;
+        hiddenDepth++;
+        return;
+      }
       const identity = names.get(slot) || {name: `function #${slot}`};
       parent.children.set(slot, {...node(identity.name), symbol: identity.symbol});
       nodes++;
@@ -70,7 +77,9 @@ function makeProfiler(names) {
 
   function closeFrame(end) {
     const {frame, start} = stack.pop();
-    frame.ms += end - start;
+    const duration = end - start;
+    frame.ms += duration;
+    frame.maxMs = Math.max(frame.maxMs || 0, duration);
   }
 
   function serialize(frame) {
@@ -87,7 +96,7 @@ function makeProfiler(names) {
       while (stack.length) closeFrame(end);
       root.ms = end - started;
       root.calls = 1;
-      return {tree: serialize(root), calls, functions: unique.size, waitMs};
+      return {tree: serialize(root), calls, functions: unique.size, waitMs, omittedCalls};
     },
   };
 }

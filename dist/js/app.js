@@ -25,10 +25,19 @@ uint32_t batch(uint32_t seed, int count) {
     return seed;
 }
 
+__attribute__((noinline))
+uint32_t reduce(uint32_t seed, int count) {
+    for (int i = 0; i < count; ++i)
+        seed += mix(seed ^ (uint32_t)i);
+    return seed;
+}
+
 int main() {
     uint32_t checksum = 42;
-    for (int i = 0; i < 12; ++i)
-        checksum = batch(checksum, 15000);
+    for (int i = 0; i < 12; ++i) {
+        checksum = batch(checksum, 12000);
+        checksum = reduce(checksum, 3000);
+    }
 
     std::printf("Checksum: %u\n", checksum);
     return 0;
@@ -51,10 +60,19 @@ uint32_t batch(uint32_t seed, int count) {
     return seed;
 }
 
+__attribute__((noinline))
+uint32_t reduce(uint32_t seed, int count) {
+    for (int i = 0; i < count; ++i)
+        seed += mix(seed ^ (uint32_t)i);
+    return seed;
+}
+
 int main(void) {
     uint32_t checksum = 42;
-    for (int i = 0; i < 12; ++i)
-        checksum = batch(checksum, 15000);
+    for (int i = 0; i < 12; ++i) {
+        checksum = batch(checksum, 12000);
+        checksum = reduce(checksum, 3000);
+    }
     printf("Checksum: %u\n", checksum);
     return 0;
 }
@@ -94,6 +112,7 @@ editor.value = settings?.source ?? examples.cpp;
 function renderCode() {
   const text = editor.value;
   const lineCount = text.split('\n').length;
+  $('line-count').textContent = number.format(lineCount) + (lineCount === 1 ? ' line' : ' lines');
   $('lines').textContent = Array.from({length: lineCount}, (_, index) => index + 1).join('\n');
   const tokens = /(^[ \t]*#[^\n]*|\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\b(?:auto|bool|break|case|char|const|continue|double|else|float|for|if|int|long|namespace|return|short|signed|static|struct|template|typedef|uint32_t|unsigned|using|void|while)\b|\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?)\b)/gm;
   const fragment = document.createDocumentFragment();
@@ -148,7 +167,7 @@ function setStage(next) {
   stage = next;
   clearTimeout(timer);
   const busy = next !== 'idle';
-  $('run').innerHTML = busy ? '<span aria-hidden="true">■</span> Stop' : '<span aria-hidden="true">▷</span> Run &amp; profile <kbd>Ctrl ↵</kbd>';
+  $('run').innerHTML = busy ? '<span class="stop" aria-hidden="true"></span> Stop' : '<span class="play" aria-hidden="true"></span> Run &amp; profile <kbd>Ctrl ↵</kbd>';
   $('eof').disabled = next !== 'waiting';
   $('send').disabled = next === 'running' || next === 'building';
   if (next === 'building' || next === 'running') {
@@ -246,55 +265,8 @@ function sendInput(eof = false) {
   Atomics.notify(header, 0);
 }
 
-const color = name => {
-  let hash = 0;
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  const hue = [258, 277, 218, 326, 185, 247][Math.abs(hash) % 6];
-  return 'hsl(' + hue + ' 76% 79%)';
-};
-function renderGraph() {
-  const root = zoom || profile?.tree;
-  if (!root) return;
-  const frames = document.createElement('div');
-  frames.className = 'frames';
-  let maxDepth = 0;
-  function draw(node, depth, left, width) {
-    if (width < 0.18) return;
-    const frame = document.createElement('button');
-    frame.className = 'frame';
-    frame.style.cssText = 'left:' + left + '%;width:' + width + '%;bottom:' + depth * 29 + 'px;--frame:' + color(node.name);
-    frame.textContent = node.name;
-    const details = node.name + ' · ' + milliseconds(node.ms) + ' inclusive · ' + number.format(node.calls) + ' calls';
-    frame.title = details;
-    frame.setAttribute('aria-label', details);
-    frame.onclick = () => {
-      zoom = node === profile.tree ? null : node;
-      renderGraph();
-      $('graph').querySelector('button')?.focus({preventScroll: true});
-    };
-    frames.append(frame);
-    maxDepth = Math.max(maxDepth, depth);
-    const childTotal = node.children.reduce((sum, child) => sum + child.ms, 0);
-    const scale = Math.max(node.ms, childTotal);
-    let cursor = left;
-    for (const child of node.children) {
-      const portion = scale ? width * child.ms / scale : width / node.children.length;
-      draw(child, depth + 1, cursor, portion);
-      cursor += portion;
-    }
-  }
-  draw(root, 0, 0, 100);
-  frames.style.height = ((maxDepth + 1) * 29) + 'px';
-  $('graph').replaceChildren(frames);
-  $('graph').scrollTop = $('graph').scrollHeight;
-  $('selection').textContent = zoom
-    ? zoom.name + ' · ' + milliseconds(zoom.ms) + ' inclusive · ' + number.format(zoom.calls) + ' calls'
-    : 'Frame width represents inclusive time. Click a frame to zoom.';
-  $('reset').hidden = !zoom || visibleView !== 'flame';
-}
-
 const rows = [
-  {id: 'time', title: 'Execution time', get: p => p.tree.ms, format: milliseconds, help: 'Milliseconds'},
+  {id: 'time', title: 'Execution time', get: p => p.tree.ms, format: milliseconds, help: 'Excludes stdin wait'},
   {id: 'calls', title: 'Function calls', get: p => p.calls, format: v => number.format(v), help: 'Instrumented entries'},
   {id: 'functions', title: 'Functions hit', get: p => p.functions, format: v => number.format(v), help: 'Unique functions'},
 ];
@@ -310,7 +282,7 @@ function summarize(root) {
     if (node !== root) {
       const key = node.symbol || node.name;
       const item = stats.get(key) || {name: node.name, self: 0};
-      item.self += Math.max(0, node.ms - node.children.reduce((sum, child) => sum + child.ms, 0));
+      item.self += selfTime(node);
       stats.set(key, item);
     }
     node.children.forEach(visit);
@@ -378,7 +350,7 @@ function renderComparison() {
 }
 function renderProfile() {
   $('pin').disabled = !profile || Boolean(profile.error) || profile.exitCode !== 0;
-  $('pin').textContent = baseline ? '◇  Replace baseline' : '◇  Pin baseline';
+  $('pin').textContent = baseline ? 'Replace baseline' : 'Pin baseline';
   for (const row of rows) {
     if (!profile) continue;
     const value = row.get(profile);
@@ -389,7 +361,8 @@ function renderProfile() {
       (value < row.get(baseline) ? 'improved' : value > row.get(baseline) ? 'regressed' : '') : '';
   }
   if (profile) $('profile-meta').textContent = 'Run ' + profile.completed + ' · -O' + profile.optimization +
-    ' · ' + (profile.bytes / 1024).toFixed(1) + ' KB Wasm · ' + milliseconds(profile.buildMs) + ' build';
+    ' · ' + (profile.bytes / 1024).toFixed(1) + ' KB Wasm · ' + milliseconds(profile.buildMs) + ' build' +
+    (profile.omittedCalls ? ' · ' + number.format(profile.omittedCalls) + ' calls beyond graph limits' : '');
   renderGraph();
   renderComparison();
 }
@@ -418,7 +391,9 @@ $('run').onclick = run;
 $('clear').onclick = clearOutput;
 $('stdin').onsubmit = event => { event.preventDefault(); sendInput(); };
 $('eof').onclick = () => sendInput(true);
-$('reset').onclick = () => { zoom = null; renderGraph(); };
+$('reset').onclick = () => zoomTo(profile.tree);
+$('weight').onchange = renderGraph;
+$('frame-search').oninput = renderGraph;
 $('flame-tab').onclick = () => showView('flame');
 $('compare-tab').onclick = () => showView('compare');
 $('pin').onclick = () => {
