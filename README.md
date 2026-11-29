@@ -55,3 +55,13 @@ Stack widths represent aggregate inclusive time or recorded calls. Sibling stack
 Run flame graph layout regression checks with `node --test tests/flame.test.cjs`.
 
 Open **Workspace** from the landing page. Use **Find** or Ctrl/⌘+F inside the editor to search and **Go to line** or Ctrl/⌘+G to jump to a line. Tab indents, Shift+Tab outdents, and Escape moves focus to the toolbar. Compiler errors with a source location can jump to the reported line.
+
+## Low-level lab
+
+**Run & inspect** collects conditional LLVM branch outcomes and completed scalar memory operations from user source. The branch panel applies a per-site two-bit predictor. The cache panel models a cold 32 KiB, 8-way, 64-byte-line L1 data cache with LRU replacement and write allocation. Use the teaching examples to compare predictable and alternating branches or sequential and strided memory. Optimizations can eliminate source operations or turn branches into selects. Library code, vector and atomic operations, and some unsupported IR sites are outside this trace. Collection stops after one million events and identifies partial results.
+
+**Debug** uses a separate `-O0` build and pauses at the first executable source location. Click a line number or use the **Breakpoint** button for the current line. Continue or step into, over, or out of calls. Select **Inspect memory** while paused to read up to 256 bytes. A debugger pause and a program waiting for stdin are separate states. Breakpoint locations follow the source snapshot for that debug run. Native typed locals and watch expressions are outside this debugger.
+
+The **Memory** tab reports pages and verified linker addresses where available. The **Assembly** tab uses WABT 1.0.37 for linked Wasm text and can show the compiler's source-line groups for supported functions. Both views use the selected optimization level before trace hooks are added. Run & profile is the separate entry point for timing and baseline comparison.
+
+Run regression tests with `node --test tests/*.test.cjs`.

@@ -116,7 +116,7 @@ function renderCode() {
   const text = editor.value;
   const lineCount = text.split('\n').length;
   $('line-count').textContent = number.format(lineCount) + (lineCount === 1 ? ' line' : ' lines');
-  $('lines').textContent = Array.from({length: lineCount}, (_, index) => index + 1).join('\n');
+  renderGutter(lineCount);
   const tokens = /(^[ \t]*#[^\n]*|\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\b(?:auto|bool|break|case|char|const|continue|double|else|float|for|if|int|long|namespace|return|short|signed|static|struct|template|typedef|uint32_t|unsigned|using|void|while)\b|\b(?:0x[\da-fA-F]+|\d+(?:\.\d+)?)\b)/gm;
   const fragment = document.createDocumentFragment();
   let index = 0;
@@ -141,6 +141,7 @@ function syncScroll() {
   $('highlight').scrollLeft = editor.scrollLeft;
   $('lines').scrollTop = editor.scrollTop;
   updateEditorPosition();
+  syncDebuggerLine();
 }
 function persistEditor() {
   renderCode();
@@ -173,7 +174,8 @@ function setStage(next) {
   const busy = next !== 'idle';
   $('run').innerHTML = busy ? '<span class="stop" aria-hidden="true"></span> Stop' : '<span class="play" aria-hidden="true"></span> Run &amp; profile <kbd>Ctrl ↵</kbd>';
   $('eof').disabled = next !== 'waiting';
-  $('send').disabled = next === 'running' || next === 'building';
+  $('send').disabled = !['idle', 'waiting'].includes(next);
+  updateLabControls();
   if (next === 'building' || next === 'running') {
     timer = setTimeout(() => stop(next === 'building' ? 'Compilation timed out' : 'Execution timed out'),
       next === 'building' ? 120000 : 15000);
@@ -184,12 +186,14 @@ function stop(reason = 'Stopped') {
   worker?.terminate();
   worker = null;
   channel = null;
+  finishLabSession(reason);
   activeRun = null;
   setStage('idle');
   status(reason, 'error');
   append('\n[' + reason + ']\n');
 }
 function receive({data}) {
+  receiveLab(data);
   if (data.type === 'output') {
     if (stage === 'building') buildOutput = (buildOutput + data.text).slice(-200_000);
     append(data.text);
@@ -209,9 +213,11 @@ function receive({data}) {
     status('Build failed', 'error');
   }
   if (data.type === 'complete') {
-    completed++;
-    profile = {...data, ...activeRun, completed, timestamp: Date.now()};
-    zoom = null;
+    if (activeRun.mode === 'profile') {
+      completed++;
+      profile = {...data, ...activeRun, completed, timestamp: Date.now()};
+      zoom = null;
+    }
     setStage('idle');
     const outcome = data.error ? 'Runtime error' : 'Exited with code ' + data.exitCode;
     status(outcome, data.error || data.exitCode ? 'error' : '');
@@ -219,7 +225,7 @@ function receive({data}) {
     renderProfile();
   }
 }
-function run() {
+function run(mode = 'profile') {
   if (stage !== 'idle') return stop();
   if (!editor.value.trim()) {
     status('Enter source code', 'error');
@@ -240,14 +246,16 @@ function run() {
   showEditorDiagnostic('');
   activeRun = {
     language: language.value,
-    optimization: optimization.value,
+    optimization: mode === 'debug' ? '0' : optimization.value,
+    mode,
     preserveFrames: preserveFrames.checked,
     input: stdin,
   };
+  const labPayload = startLabSession(mode);
   setStage('building');
   status('Building with Clang', 'busy');
   append('Preparing toolchain…\n');
-  worker.postMessage({source: editor.value, ...activeRun, channel});
+  worker.postMessage({source: editor.value, ...activeRun, channel, ...labPayload});
 }
 
 function sendInput(eof = false) {
@@ -395,8 +403,8 @@ editor.addEventListener('input', persistEditor);
 editor.addEventListener('scroll', syncScroll);
 setupEditor();
 language.onchange = optimization.onchange = preserveFrames.onchange = persistEditor;
-$('example').onclick = () => { editor.value = examples[language.value]; persistEditor(); };
-$('run').onclick = run;
+$('example').onclick = () => { editor.value = examples[language.value]; breakpoints.clear(); persistEditor(); };
+$('run').onclick = () => run();
 $('clear').onclick = clearOutput;
 $('stdin').onsubmit = event => { event.preventDefault(); sendInput(); };
 $('eof').onclick = () => sendInput(true);
@@ -432,6 +440,7 @@ if (!readyForLiveInput) {
     }).catch(() => {});
   }
 }
+setupLab();
 renderCode();
 renderProfile();
 

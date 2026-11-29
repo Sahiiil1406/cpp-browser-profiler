@@ -255,3 +255,29 @@ footer i { margin-right: .2rem; } footer i.busy { background: var(--accent); } f
 .source { overflow: hidden; }
 #active-line { position: absolute; inset-inline: 0; pointer-events: none; top: calc(.7rem + var(--editor-line, 0) * 1.3776rem - var(--editor-scroll, 0px)); height: 1.3776rem; background: var(--accent-soft); opacity: .48; }
 .code .source:not(:focus-within) #active-line { opacity: .28; }
+.actions { flex-wrap: wrap; }
+.code #lines { padding-inline: .28rem; }
+#line-count { white-space: nowrap; }
+.gutter-line {
+  display: block; position: relative; width: 100%; min-height: 0; height: 1.68em; padding: 0 .22rem 0 .82rem;
+  border: 0; border-radius: .2rem; background: transparent; font: inherit; line-height: inherit; text-align: right;
+}
+.gutter-line[aria-pressed=true]::before {
+  content: ''; position: absolute; left: .11rem; top: .55em; width: .5rem; height: .5rem; background: var(--bad); border-radius: 50%;
+}
+.gutter-line.debug-current { background: var(--accent-soft); color: var(--accent); }
+.source #debug-line { position: absolute; inset-inline: 0; height: 1.3776rem; pointer-events: none; background: var(--accent-soft); border-left: 3px solid var(--accent); }
+.low-level { margin-top: 1rem; scroll-margin-top: 4.8rem; }
+.lab-body { padding: .85rem; }
+.lab-body > p, .lab-view > p { margin-block: .28rem .68rem; }
+#lab-tabs { width: fit-content; flex-wrap: wrap; }
+.lab-view { margin-top: .75rem; overflow-x: auto; }
+.lab-tables { max-height: 20rem; overflow: auto; }
+.lab-controls, #memory-form { display: flex; flex-wrap: wrap; align-items: center; gap: .48rem; margin-block: .5rem; }
+#debug-controls { margin-block: .65rem; padding: .55rem; border: 1px solid var(--line); border-radius: .55rem; }
+#debug-stack, #assembly-source { display: flex; flex-wrap: wrap; gap: .3rem; margin-block: .4rem; }
+#debug-stack button, #assembly-source button { font: .75rem var(--mono); }
+#memory-form input { width: 6.2rem; border: 1px solid var(--line); border-radius: .35rem; padding: .34rem; background: var(--editor); font: .77rem var(--mono); }
+#memory-hex, #assembly-code { background: var(--editor); border: 1px solid var(--line); border-radius: .55rem; padding: .67rem; max-height: 28rem; overflow: auto; font: .8rem/1.6 var(--mono); }
+#assembly-code:empty { display: none; }
+#assembly-guide { color: var(--muted); font-size: .86rem; }

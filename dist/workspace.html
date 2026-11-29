@@ -9,6 +9,8 @@
   <script src="./js/theme.js"></script>
   <script src="./js/flame.js" defer></script>
   <script src="./js/editor.js" defer></script>
+  <script src="./js/lab-runtime.js" defer></script>
+  <script src="./js/lab-ui.js" defer></script>
   <script src="./js/app.js" defer></script>
 </head>
 <body>
@@ -24,15 +26,20 @@
 <main>
   <section class="intro">
     <div><h1>Performance workspace</h1><p>Write, run, and inspect C and C++ in your browser.</p></div>
-    <div class="actions"><button id="example">Load example</button><button class="primary" id="run"><span class="play" aria-hidden="true"></span> Run &amp; profile <kbd>Ctrl ↵</kbd></button></div>
+    <div class="actions"><button id="example">Load example</button><button id="run-inspect" type="button">Run &amp; inspect</button><button id="run-debug" type="button">Debug</button><button class="primary" id="run"><span class="play" aria-hidden="true"></span> Run &amp; profile <kbd>Ctrl ↵</kbd></button></div>
   </section>
+      <div id="debug-controls" hidden>
+        <div class="lab-controls"><button data-step="continue">Continue</button><button data-step="into">Step into</button><button data-step="over">Step over</button><button data-step="out">Step out</button><button id="debug-stop">Stop debug</button></div>
+        <div id="debug-stack" aria-label="Call stack"></div>
+        <button class="quiet" id="debug-inspect-memory">Inspect memory</button>
+      </div>
   <div class="workspace">
     <div class="coding">
       <section class="panel editor">
         <div class="bar"><h2><span class="icon" aria-hidden="true">‹/›</span> Editor</h2><div class="settings"><label><span class="sr">Language</span><select id="language"><option value="cpp">C++17</option><option value="c">C11</option></select></label><label><span class="sr">Optimization</span><select id="optimization"><option value="0">-O0</option><option value="1">-O1</option><option value="2" selected>-O2</option><option value="3">-O3</option></select></label></div></div>
-        <div class="file"><span class="file-tab"><span class="file-icon" aria-hidden="true">C+</span><span id="filename">main.cpp</span></span><div class="editor-tools"><button class="quiet" id="editor-find" type="button">Find</button><button class="quiet" id="editor-goto" type="button">Go to line</button></div></div>
+        <div class="file"><span class="file-tab"><span class="file-icon" aria-hidden="true">C+</span><span id="filename">main.cpp</span></span><div class="editor-tools"><button class="quiet" id="editor-find" type="button">Find</button><button class="quiet" id="editor-goto" type="button">Go to line</button><button class="quiet" id="editor-breakpoint" type="button" title="Toggle breakpoint on the current line">Breakpoint</button></div></div>
         <form id="editor-command" class="editor-command" hidden><label for="editor-query" id="editor-prompt">Find in source</label><input id="editor-query" autocomplete="off" spellcheck="false"><span id="editor-result" role="status"></span><button id="editor-prev" type="button" aria-label="Previous match">↑</button><button id="editor-next" type="submit" aria-label="Next match">↓</button><button id="editor-close" type="button" aria-label="Close editor toolbar">×</button></form>
-        <div class="code"><div id="lines" aria-hidden="true"></div><div class="source"><div id="active-line" aria-hidden="true"></div><pre id="highlight" aria-hidden="true"></pre><textarea id="source" aria-label="Source code" aria-describedby="editor-keys" spellcheck="false" autocapitalize="off" wrap="off"></textarea></div></div>
+        <div class="code"><div id="lines" aria-label="Source lines and breakpoints"></div><div class="source"><div id="active-line" aria-hidden="true"></div><pre id="highlight" aria-hidden="true"></pre><textarea id="source" aria-label="Source code" aria-describedby="editor-keys" spellcheck="false" autocapitalize="off" wrap="off"></textarea></div></div>
         <span id="editor-keys" class="sr">Tab indents. Escape moves focus to the editor toolbar. Control or Command F finds text, and Control or Command G goes to a line.</span><div class="editor-status"><button id="editor-diagnostic" class="quiet" hidden></button><span id="line-count"></span><span id="cursor-position">Ln 1, Col 1</span></div>
       </section>
       <section class="panel console">
@@ -78,6 +85,29 @@
       </div>
     </section>
   </div>
+  <section class="panel low-level" id="low-level" aria-labelledby="lab-heading">
+    <div class="bar"><h2 id="lab-heading"><span class="icon" aria-hidden="true">⧉</span> Low-level lab</h2>
+      <label><span class="sr">Teaching example</span><select id="lab-example"><option value="">Teaching examples</option><option value="predictable">Predictable branch</option><option value="alternating">Alternating branch</option><option value="sequential">Sequential memory</option><option value="strided">Strided memory</option></select></label>
+    </div>
+    <div class="lab-body">
+      <p id="lab-status" role="status">Run &amp; inspect to collect Wasm events. Debug opens source stepping.</p>
+      <p id="debug-unavailable" hidden>Debug requires cross-origin isolation. Open Stacklab directly in a browser that supports shared memory.</p>
+      <div id="lab-tabs" class="tabs" aria-label="Low-level views">
+        <button data-lab-tab="branches" aria-pressed="true">Branches</button><button data-lab-tab="cache" aria-pressed="false">Cache</button><button data-lab-tab="memory" aria-pressed="false">Memory</button><button data-lab-tab="assembly" aria-pressed="false">Assembly</button>
+      </div>
+      <div id="lab-branches" class="lab-view"></div>
+      <div id="lab-cache" class="lab-view" hidden></div>
+      <div id="lab-memory" class="lab-view" hidden><div id="memory-layout"></div>
+        <form id="memory-form" hidden><label>Address <input id="memory-start" value="0x0" spellcheck="false"></label><label>Bytes <input id="memory-length" type="number" min="1" max="256" value="64"></label><button>Read memory</button></form>
+        <pre id="memory-hex" aria-live="polite" hidden></pre>
+      </div>
+      <div id="lab-assembly" class="lab-view" hidden>
+        <p id="assembly-status"></p>
+        <div class="lab-controls"><label>Function <select id="assembly-function" disabled></select></label><label>View <select id="assembly-view"><option value="source">Source groups</option><option value="linked">Linked WAT</option></select></label><button id="download-wat" disabled>Download full WAT</button></div>
+        <div id="assembly-source"></div><pre id="assembly-code"></pre><div id="assembly-guide"></div>
+      </div>
+    </div>
+  </section>
   <footer><span id="status" role="status"><i></i> Ready</span><span>Clang / WASI · Local execution</span></footer>
 </main>
 </body>
